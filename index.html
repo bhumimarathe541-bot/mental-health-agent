@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindGuard AI – Mental Health Support</title>
+
+  <style>
+    /* =============================================
+       CSS CUSTOM PROPERTIES (THEME VARIABLES)
+       ============================================= */
+    :root {
+      --bg:          #f0f2ff;
+      --surface:     #ffffff;
+      --surface2:    #f7f8ff;
+      --border:      #dde1f5;
+      --text:        #1a1d2e;
+      --muted:       #6b7280;
+      --accent:      #6366f1;
+      --accent2:     #8b5cf6;
+      --user-bubble: #6366f1;
+      --ai-bubble:   #ffffff;
+      --danger:      #ef4444;
+      --warning-bg:  #fef2f2;
+      --warning-border: #fecaca;
+      --shadow:      0 2px 16px rgba(99,102,241,0.10);
+      --shadow-sm:   0 1px 6px rgba(99,102,241,0.08);
+      --radius:      16px;
+      --radius-sm:   10px;
+      --transition:  0.25s ease;
+    }
+    [data-theme="dark"] {
+      --bg:          #0f1021;
+      --surface:     #1a1d35;
+      --surface2:    #141628;
+      --border:      #2e3254;
+      --text:        #e8eaf6;
+      --muted:       #9ca3af;
+      --accent:      #818cf8;
+      --accent2:     #a78bfa;
+      --user-bubble: #4f46e5;
+      --ai-bubble:   #1e2244;
+      --warning-bg:  #2d1515;
+      --warning-border: #7f1d1d;
+      --shadow:      0 2px 16px rgba(0,0,0,0.40);
+      --shadow-sm:   0 1px 6px rgba(0,0,0,0.30);
+    }
+
+    /* =============================================
+       RESET & BASE
+       ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background var(--transition), color var(--transition);
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+    textarea, input { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+
+    /* =============================================
+       LAYOUT WRAPPER
+       ============================================= */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* =============================================
+       HEADER
+       ============================================= */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .header-brand { display: flex; flex-direction: column; gap: 2px; }
+    .header-brand h1 { font-size: 1.35rem; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+    .header-brand span { font-size: 0.72rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: opacity var(--transition), transform var(--transition), background var(--transition);
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+    .btn-icon {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+    }
+    .btn-icon:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+
+    /* =============================================
+       MAIN BODY: SIDEBAR + CHAT
+       ============================================= */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      gap: 0;
+      padding-top: 12px;
+    }
+
+    /* =============================================
+       SIDEBAR
+       ============================================= */
+    .sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding-right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+    .sidebar-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sidebar-section h3 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Quick Actions */
+    .quick-btns { display: flex; flex-direction: column; gap: 6px; }
+    .quick-btn {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-align: left;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: background var(--transition), border-color var(--transition), transform var(--transition);
+    }
+    .quick-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      transform: translateX(3px);
+      opacity: 1;
+    }
+
+    /* Mood Tracker */
+    .mood-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .mood-btn {
+      font-size: 1.5rem;
+      padding: 6px;
+      border-radius: 50%;
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      transition: transform var(--transition), border-color var(--transition);
+    }
+    .mood-btn:hover { transform: scale(1.2); border-color: var(--accent); opacity: 1; }
+    .mood-btn.selected { border-color: var(--accent); background: rgba(99,102,241,0.15); }
+    .mood-history { margin-top: 10px; font-size: 0.78rem; color: var(--muted); min-height: 30px; max-height: 70px; overflow-y: auto; }
+
+    /* Journal */
+    .journal-area {
+      width: 100%;
+      resize: vertical;
+      min-height: 80px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 8px;
+      outline: none;
+      transition: border-color var(--transition);
+      font-family: inherit;
+    }
+    .journal-area:focus { border-color: var(--accent); }
+    .journal-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .journal-btns .btn { font-size: 0.78rem; padding: 6px 10px; }
+    .journal-saved { font-size: 0.72rem; color: var(--accent); margin-top: 4px; min-height: 16px; }
+
+    /* Agents */
+    .agent-cards { display: flex; flex-direction: column; gap: 6px; }
+    .agent-card {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.80rem;
+      font-weight: 500;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .agent-card.active {
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.12);
+      color: var(--accent);
+    }
+    .agent-card small { display: block; font-size: 0.70rem; color: var(--muted); margin-top: 2px; font-weight: 400; }
+
+    /* IBM / RAG / Image section */
+    .integration-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .integration-list li {
+      font-size: 0.80rem; color: var(--muted);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .integration-list li::before { content: "⬡"; color: var(--accent); font-size: 0.7rem; }
+    .integration-note { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+    .upload-area {
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--transition);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .upload-area:hover { border-color: var(--accent); color: var(--accent); }
+    .image-preview {
+      margin-top: 8px;
+      max-width: 100%;
+      border-radius: var(--radius-sm);
+      display: none;
+      border: 1px solid var(--border);
+    }
+    .upload-note { font-size: 0.72rem; color: var(--accent); margin-top: 6px; min-height: 16px; }
+
+    /* =============================================
+       CHAT AREA
+       ============================================= */
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 4px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Welcome screen */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      text-align: center;
+      gap: 18px;
+      padding: 30px 10px;
+      animation: fadeIn 0.5s ease;
+    }
+    .welcome h2 { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+    .welcome p { color: var(--muted); font-size: 0.92rem; max-width: 380px; }
+    .welcome-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 500px; }
+    .welcome-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+    }
+    .welcome-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); opacity: 1; }
+
+    /* Message bubbles */
+    .message-row {
+      display: flex;
+      gap: 10px;
+      animation: slideIn 0.3s ease;
+    }
+    .message-row.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .avatar-ai { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+    .avatar-user { background: var(--user-bubble); color: #fff; }
+    .message-wrap { display: flex; flex-direction: column; max-width: 75%; }
+    .message-row.user .message-wrap { align-items: flex-end; }
+    .agent-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      box-shadow: var(--shadow-sm);
+      word-break: break-word;
+    }
+    .bubble-ai {
+      background: var(--ai-bubble);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+    .bubble-user {
+      background: var(--user-bubble);
+      color: #ffffff;
+      border-top-right-radius: 4px;
+    }
+    .timestamp {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+
+    /* Crisis warning card */
+    .crisis-warning {
+      background: var(--warning-bg);
+      border: 1.5px solid var(--warning-border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: var(--danger);
+      margin-bottom: 2px;
+      animation: slideIn 0.3s ease;
+    }
+    .crisis-warning strong { display: block; margin-bottom: 3px; font-size: 0.88rem; }
+
+    /* Typing indicator */
+    .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+    .typing-indicator span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Chat input area */
+    .chat-input-area {
+      flex-shrink: 0;
+      padding: 10px 0 14px;
+      border-top: 1px solid var(--border);
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 6px 8px 6px 16px;
+      box-shadow: var(--shadow);
+      transition: border-color var(--transition);
+    }
+    .input-row:focus-within { border-color: var(--accent); }
+    #chat-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.92rem;
+      resize: none;
+      max-height: 120px;
+      min-height: 36px;
+      line-height: 1.5;
+      padding: 5px 0;
+    }
+    #chat-input::placeholder { color: var(--muted); }
+    .send-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+      transition: background var(--transition), transform var(--transition);
+    }
+    .send-btn:hover { background: var(--accent2); transform: scale(1.08); opacity: 1; }
+    .send-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+
+    /* =============================================
+       PROFILE MODAL
+       ============================================= */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+      opacity: 0; pointer-events: none;
+      transition: opacity var(--transition);
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+      transform: translateY(20px);
+      transition: transform var(--transition);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; color: var(--accent); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.76rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-group input, .form-group select {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+    /* =============================================
+       ANIMATIONS
+       ============================================= */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+
+    /* =============================================
+       RESPONSIVE
+       ============================================= */
+    @media (max-width: 780px) {
+      .app { padding: 0 10px; }
+      .main { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        overflow-y: visible;
+        padding-right: 0;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .sidebar-section { flex: 1 1 230px; min-width: 200px; }
+      .message-wrap { max-width: 88%; }
+    }
+    @media (max-width: 480px) {
+      .header-brand h1 { font-size: 1.1rem; }
+      .welcome h2 { font-size: 1.2rem; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     HTML STRUCTURE
+     ============================================================ -->
+
+<!-- Profile Modal -->
+<div class="modal-overlay" id="profile-modal" role="dialog" aria-modal="true" aria-label="User Profile">
+  <div class="modal">
+    <h2>👤 Your Profile</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" id="p-name" placeholder="Your name" />
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="p-age" placeholder="Age" min="1" max="120" />
+      </div>
+      <div class="form-group">
+        <label>Country</label>
+        <input type="text" id="p-country" placeholder="Country" />
+      </div>
+      <div class="form-group">
+        <label>Occupation</label>
+        <input type="text" id="p-occupation" placeholder="Occupation" />
+      </div>
+      <div class="form-group">
+        <label>Stress Level</label>
+        <select id="p-stress">
+          <option value="">Select…</option>
+          <option>Low</option><option>Moderate</option>
+          <option>High</option><option>Very High</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sleep (hrs/night)</label>
+        <input type="number" id="p-sleep" placeholder="e.g. 7" min="0" max="24" />
+      </div>
+      <div class="form-group">
+        <label>Current Mood</label>
+        <select id="p-mood">
+          <option value="">Select…</option>
+          <option>Happy</option><option>Calm</option>
+          <option>Neutral</option><option>Anxious</option><option>Sad</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Support System</label>
+        <select id="p-support">
+          <option value="">Select…</option>
+          <option>Strong</option><option>Some support</option>
+          <option>Limited</option><option>None</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeProfile()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App Wrapper -->
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-brand">
+      <h1>🧠 MindGuard AI</h1>
+      <span>AI Mental Health Awareness &amp; Support Assistant</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="openProfile()" title="Edit Profile">👤 Profile</button>
+      <button class="btn btn-outline" onclick="newChat()" title="New Chat">✨ New Chat</button>
+      <button class="btn btn-outline" onclick="clearChat()" title="Clear Chat">🗑 Clear</button>
+      <button class="btn-icon" id="theme-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+    </div>
+  </header>
+
+  <!-- MAIN: SIDEBAR + CHAT -->
+  <div class="main">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" aria-label="Sidebar tools">
+
+      <!-- Quick Actions -->
+      <div class="sidebar-section">
+        <h3>Quick Actions</h3>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="sendQuick('I need help managing stress. Can you give me practical stress relief strategies?')">😊 Stress Help</button>
+          <button class="quick-btn" onclick="sendQuick('I am feeling anxious and overwhelmed. Can you help me with anxiety support and coping techniques?')">😟 Anxiety Support</button>
+          <button class="quick-btn" onclick="sendQuick('Can you guide me through a short meditation or breathing exercise to calm my mind?')">🧘 Meditation</button>
+          <button class="quick-btn" onclick="sendQuick('What are some self-care activities I can do today to improve my mental well-being?')">💙 Self Care</button>
+          <button class="quick-btn" onclick="sendQuick('Can you share some important mental health tips and awareness information?')">📚 Mental Health Tips</button>
+          <button class="quick-btn" onclick="sendQuick('I need crisis support. I am struggling and need guidance on where to find help.')">🚨 Crisis Support</button>
+        </div>
+      </div>
+
+      <!-- Mood Tracker -->
+      <div class="sidebar-section">
+        <h3>Mood Tracker</h3>
+        <div class="mood-btns">
+          <button class="mood-btn" onclick="logMood('😀 Happy')"    title="Happy">😀</button>
+          <button class="mood-btn" onclick="logMood('🙂 Calm')"     title="Calm">🙂</button>
+          <button class="mood-btn" onclick="logMood('😐 Neutral')"  title="Neutral">😐</button>
+          <button class="mood-btn" onclick="logMood('😟 Anxious')"  title="Anxious">😟</button>
+          <button class="mood-btn" onclick="logMood('😢 Sad')"      title="Sad">😢</button>
+        </div>
+        <div class="mood-history" id="mood-history">No moods logged yet.</div>
+      </div>
+
+      <!-- Daily Journal -->
+      <div class="sidebar-section">
+        <h3>Daily Journal</h3>
+        <textarea class="journal-area" id="journal-text" placeholder="Write your feelings here…"></textarea>
+        <div class="journal-btns">
+          <button class="btn btn-primary" onclick="saveJournal()">💾 Save</button>
+          <button class="btn btn-outline" onclick="discussJournal()">💬 Discuss with AI</button>
+        </div>
+        <div class="journal-saved" id="journal-saved"></div>
+      </div>
+
+      <!-- AI Agents -->
+      <div class="sidebar-section">
+        <h3>AI Agents</h3>
+        <div class="agent-cards">
+          <div class="agent-card" id="agent-emotional">
+            🧠 Emotional Support Agent
+            <small>Helps with sadness, loneliness, grief</small>
+          </div>
+          <div class="agent-card" id="agent-awareness">
+            📚 Awareness Agent
+            <small>Mental health education &amp; therapy info</small>
+          </div>
+          <div class="agent-card" id="agent-wellness">
+            🧘 Wellness Coach Agent
+            <small>Stress, anxiety, mindfulness, sleep</small>
+          </div>
+          <div class="agent-card" id="agent-crisis">
+            🚨 Crisis Detection Agent
+            <small>Safety, self-harm, urgent support</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Upload -->
+      <div class="sidebar-section">
+        <h3>Image Upload</h3>
+        <div class="upload-area" onclick="document.getElementById('img-input').click()">
+          📷 Click to upload JPG / PNG / WEBP
+        </div>
+        <input type="file" id="img-input" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="handleImage(event)" />
+        <img id="img-preview" class="image-preview" alt="Uploaded preview" />
+        <button class="btn btn-outline" style="margin-top:8px;width:100%;font-size:0.78rem;" onclick="analyzeImage()">🔍 Analyze Image</button>
+        <div class="upload-note" id="upload-note"></div>
+      </div>
+
+      <!-- IBM Integration -->
+      <div class="sidebar-section">
+        <h3>IBM AI Integration</h3>
+        <ul class="integration-list">
+          <li>IBM watsonx.ai</li>
+          <li>IBM Langflow</li>
+          <li>IBM Orchestrate</li>
+          <li>IBM Granite Models</li>
+          <li>IBM Watson Discovery</li>
+        </ul>
+        <p class="integration-note">IBM services can be connected for advanced AI workflows.</p>
+      </div>
+
+      <!-- RAG Placeholder -->
+      <div class="sidebar-section">
+        <h3>RAG Knowledge Base</h3>
+        <p class="integration-note">Connect a trusted mental health knowledge database for retrieval-based answers. IBM Watson Discovery or a vector store can be integrated here.</p>
+      </div>
+
+    </aside><!-- /sidebar -->
+
+    <!-- ===== CHAT AREA ===== -->
+    <div class="chat-container">
+
+      <!-- Messages -->
+      <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">
+
+        <!-- Welcome screen shown when chat is empty -->
+        <div class="welcome" id="welcome-screen">
+          <h2>How are you feeling today? 💜</h2>
+          <p>I'm here to listen, support, and guide you. You are not alone.</p>
+          <div class="welcome-cards">
+            <div class="welcome-card" onclick="sendQuick('I am feeling stressed and overwhelmed. Can you help me?')">😊 Stress Management</div>
+            <div class="welcome-card" onclick="sendQuick('I have been feeling very low lately. Can you help me feel better?')">😔 Feeling Low</div>
+            <div class="welcome-card" onclick="sendQuick('Can you teach me a mindfulness technique to calm my mind?')">🧘 Mindfulness</div>
+            <div class="welcome-card" onclick="sendQuick('What are some self-care practices I should try today?')">💙 Self Care</div>
+            <div class="welcome-card" onclick="sendQuick('I need crisis support and I do not know where to turn.')">🚨 Crisis Support</div>
+            <div class="welcome-card" onclick="sendQuick('Can you teach me about mental health and why it matters?')">📚 Mental Health Education</div>
+          </div>
+        </div>
+
+      </div><!-- /chat-messages -->
+
+      <!-- Input Area -->
+      <div class="chat-input-area">
+        <div class="input-row">
+          <textarea
+            id="chat-input"
+            placeholder="Talk to MindGuard AI…"
+            rows="1"
+            aria-label="Chat input"
+            onkeydown="handleKey(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()" aria-label="Send message" title="Send">
+            ➤
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /chat-container -->
+
+  </div><!-- /main -->
+
+</div><!-- /app -->
+
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+  /* =============================================================
+     ① GROQ API CONFIGURATION
+     ─────────────────────────────────────────────────────────────
+     IMPORTANT: Replace "YOUR_GROQ_API_KEY" with your actual key.
+     Get a free key at: https://console.groq.com
+     ============================================================= */
+  const GROQ_API_KEY = "gsk_bwl1J864fu2onYRkLKJ6WGdybAMJCb6YoirxIGAoVER"; // ← PASTE YOUR KEY HERE
+  const GROQ_MODEL   = "llama-3.3-70b-versatile";
+  const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+  /* =============================================================
+     ② SYSTEM PROMPT
+     ============================================================= */
+  const SYSTEM_PROMPT = `You are MindGuard AI, an empathetic mental health support assistant.
+Provide awareness, mindfulness, coping strategies, stress management, and emotional support.
+Always be respectful, supportive, and non-judgmental.
+You are NOT a replacement for professional medical advice — remind users when relevant.
+Never provide harmful instructions or fabricate medical diagnoses.
+If someone mentions suicide, self-harm, or immediate danger, encourage them to contact emergency services or a trusted person immediately.
+Keep responses concise, warm, and easy to understand.`;
+
+  /* =============================================================
+     ③ STATE
+     ============================================================= */
+  let chatHistory = [];   // { role, content }
+  let isTyping    = false;
+  let activeAgent = null;
+
+  /* =============================================================
+     ④ THEME (Dark / Light)
+     ============================================================= */
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('theme-btn').textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next    = current === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('mg-theme', next);
+    applyTheme(next);
+  }
+
+  /* =============================================================
+     ⑤ AGENT DETECTION
+     ============================================================= */
+  const AGENTS = {
+    crisis:    { id: 'agent-crisis',    label: '🚨 Crisis Detection Agent',   keywords: ['suicide','suicidal','kill myself','end my life','self harm','self-harm','hurt myself','no reason to live','hopeless','don\'t want to live','do not want to live','i want to die','want to die'] },
+    emotional: { id: 'agent-emotional', label: '🧠 Emotional Support Agent',  keywords: ['sad','depressed','lonely','crying','grief','heartbreak','worthless','unloved','empty','miserable','alone'] },
+    wellness:  { id: 'agent-wellness',  label: '🧘 Wellness Coach Agent',     keywords: ['stress','anxiety','anxious','panic','worried','meditation','breathe','breathing','sleep','calm','relax','overwhelmed','burnout','fatigue'] },
+    awareness: { id: 'agent-awareness', label: '📚 Awareness Agent',          keywords: ['mental health','therapy','therapist','counseling','coping','mindfulness','education','awareness','psychology','disorder','trauma','ptsd'] },
+  };
+
+  function detectAgent(text) {
+    const lower = text.toLowerCase();
+    // Priority: crisis first
+    for (const [key, agent] of Object.entries(AGENTS)) {
+      if (agent.keywords.some(k => lower.includes(k))) return { key, agent };
+    }
+    return null;
+  }
+
+  function setActiveAgent(key) {
+    // Remove active from all
+    Object.values(AGENTS).forEach(a => document.getElementById(a.id).classList.remove('active'));
+    if (key && AGENTS[key]) {
+      document.getElementById(AGENTS[key].id).classList.add('active');
+      activeAgent = key;
+    }
+  }
+
+  /* =============================================================
+     ⑥ CRISIS DETECTION – show warning card
+     ============================================================= */
+  const CRISIS_KEYWORDS = ['suicide','suicidal','kill myself','end my life','self harm','self-harm','hurt myself','no reason to live','hopeless','i want to die','want to die','don\'t want to live','do not want to live'];
+
+  function isCrisis(text) {
+    const lower = text.toLowerCase();
+    return CRISIS_KEYWORDS.some(k => lower.includes(k));
+  }
+
+  function buildCrisisCard() {
+    const div = document.createElement('div');
+    div.className = 'crisis-warning';
+    div.innerHTML = `<strong>🚨 Important Safety Notice</strong>
+If you are in immediate danger or having thoughts of self-harm, please reach out immediately:
+<br/>• Contact your <strong>local emergency services</strong> (e.g., 911, 999, 112).
+<br/>• Tell a <strong>trusted person</strong> — family, friend, teacher, or colleague.
+<br/>• Visit your nearest <strong>emergency room</strong>.
+<br/>You are not alone. Help is available. 💜`;
+    return div;
+  }
+
+  /* =============================================================
+     ⑦ PROFILE HELPERS
+     ============================================================= */
+  function openProfile() {
+    const p = getProfile();
+    if (p) {
+      document.getElementById('p-name').value       = p.name       || '';
+      document.getElementById('p-age').value        = p.age        || '';
+      document.getElementById('p-country').value    = p.country    || '';
+      document.getElementById('p-occupation').value = p.occupation || '';
+      document.getElementById('p-stress').value     = p.stress     || '';
+      document.getElementById('p-sleep').value      = p.sleep      || '';
+      document.getElementById('p-mood').value       = p.mood       || '';
+      document.getElementById('p-support').value    = p.support    || '';
+    }
+    document.getElementById('profile-modal').classList.add('open');
+  }
+
+  function closeProfile() {
+    document.getElementById('profile-modal').classList.remove('open');
+  }
+
+  function saveProfile() {
+    const p = {
+      name:       document.getElementById('p-name').value.trim(),
+      age:        document.getElementById('p-age').value.trim(),
+      country:    document.getElementById('p-country').value.trim(),
+      occupation: document.getElementById('p-occupation').value.trim(),
+      stress:     document.getElementById('p-stress').value,
+      sleep:      document.getElementById('p-sleep').value.trim(),
+      mood:       document.getElementById('p-mood').value,
+      support:    document.getElementById('p-support').value,
+    };
+    localStorage.setItem('mg-profile', JSON.stringify(p));
+    closeProfile();
+  }
+
+  function getProfile() {
+    try { return JSON.parse(localStorage.getItem('mg-profile')) || null; } catch { return null; }
+  }
+
+  function buildProfileContext() {
+    const p = getProfile();
+    if (!p) return '';
+    const parts = [];
+    if (p.name)       parts.push(`User name: ${p.name}`);
+    if (p.age)        parts.push(`Age: ${p.age}`);
+    if (p.country)    parts.push(`Country: ${p.country}`);
+    if (p.occupation) parts.push(`Occupation: ${p.occupation}`);
+    if (p.stress)     parts.push(`Stress level: ${p.stress}`);
+    if (p.sleep)      parts.push(`Sleep: ${p.sleep} hrs/night`);
+    if (p.mood)       parts.push(`Current mood: ${p.mood}`);
+    if (p.support)    parts.push(`Support system: ${p.support}`);
+    if (!parts.length) return '';
+    return '\n\n[User Profile Context: ' + parts.join(', ') + ']';
+  }
+
+  /* =============================================================
+     ⑧ MOOD TRACKER
+     ============================================================= */
+  function logMood(mood) {
+    const history = getMoodHistory();
+    const entry = { mood, time: new Date().toLocaleString() };
+    history.push(entry);
+    if (history.length > 20) history.shift(); // keep last 20
+    localStorage.setItem('mg-mood', JSON.stringify(history));
+    renderMoodHistory();
+    // Highlight selected button
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    event.target.classList.add('selected');
+  }
+
+  function getMoodHistory() {
+    try { return JSON.parse(localStorage.getItem('mg-mood')) || []; } catch { return []; }
+  }
+
+  function renderMoodHistory() {
+    const history = getMoodHistory();
+    const el = document.getElementById('mood-history');
+    if (!history.length) { el.textContent = 'No moods logged yet.'; return; }
+    el.innerHTML = history.slice(-5).reverse().map(e =>
+      `<div>${e.mood} <span style="opacity:0.55">${e.time}</span></div>`
+    ).join('');
+  }
+
+  /* =============================================================
+     ⑨ JOURNAL
+     ============================================================= */
+  function saveJournal() {
+    const text = document.getElementById('journal-text').value.trim();
+    if (!text) return;
+    const entries = getJournalEntries();
+    entries.push({ text, date: new Date().toLocaleString() });
+    localStorage.setItem('mg-journal', JSON.stringify(entries));
+    const saved = document.getElementById('journal-saved');
+    saved.textContent = '✅ Saved at ' + new Date().toLocaleTimeString();
+    setTimeout(() => { saved.textContent = ''; }, 3000);
+  }
+
+  function getJournalEntries() {
+    try { return JSON.parse(localStorage.getItem('mg-journal')) || []; } catch { return []; }
+  }
+
+  function discussJournal() {
+    const entries = getJournalEntries();
+    if (!entries.length) {
+      const text = document.getElementById('journal-text').value.trim();
+      if (!text) { alert('Please write or save a journal entry first.'); return; }
+      // Use current textarea content directly
+      sendMessage('Here is my journal entry, please help me process my feelings:\n\n"' + text + '"');
+      return;
+    }
+    const latest = entries[entries.length - 1];
+    sendMessage('Here is my latest journal entry, please help me process my feelings and provide support:\n\n"' + latest.text + '"');
+  }
+
+  /* =============================================================
+     ⑩ IMAGE UPLOAD
+     ============================================================= */
+  function handleImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const preview = document.getElementById('img-preview');
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      document.getElementById('upload-note').textContent = '✅ Image uploaded: ' + file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function analyzeImage() {
+    const preview = document.getElementById('img-preview');
+    if (!preview.src || preview.style.display === 'none') {
+      document.getElementById('upload-note').textContent = '⚠️ Please upload an image first.';
+      return;
+    }
+    document.getElementById('upload-note').textContent =
+      'Image uploaded successfully. Vision analysis can be connected later using a vision-capable AI model.';
+  }
+
+  /* =============================================================
+     ⑪ QUICK SEND helper
+     ============================================================= */
+  function sendQuick(text) {
+    const input = document.getElementById('chat-input');
+    input.value = text;
+    autoResize(input);
+    sendMessage();
+  }
+
+  /* =============================================================
+     ⑫ CHAT: NEW / CLEAR
+     ============================================================= */
+  function newChat() {
+    chatHistory = [];
+    localStorage.removeItem('mg-chat');
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = '';
+    container.appendChild(buildWelcomeScreen());
+    setActiveAgent(null);
+  }
+
+  function clearChat() {
+    newChat();
+  }
+
+  function buildWelcomeScreen() {
+    const div = document.createElement('div');
+    div.className = 'welcome';
+    div.id = 'welcome-screen';
+    div.innerHTML = `
+      <h2>How are you feeling today? 💜</h2>
+      <p>I'm here to listen, support, and guide you. You are not alone.</p>
+      <div class="welcome-cards">
+        <div class="welcome-card" onclick="sendQuick('I am feeling stressed and overwhelmed. Can you help me?')">😊 Stress Management</div>
+        <div class="welcome-card" onclick="sendQuick('I have been feeling very low lately. Can you help me feel better?')">😔 Feeling Low</div>
+        <div class="welcome-card" onclick="sendQuick('Can you teach me a mindfulness technique to calm my mind?')">🧘 Mindfulness</div>
+        <div class="welcome-card" onclick="sendQuick('What are some self-care practices I should try today?')">💙 Self Care</div>
+        <div class="welcome-card" onclick="sendQuick('I need crisis support and I do not know where to turn.')">🚨 Crisis Support</div>
+        <div class="welcome-card" onclick="sendQuick('Can you teach me about mental health and why it matters?')">📚 Mental Health Education</div>
+      </div>`;
+    return div;
+  }
+
+  /* =============================================================
+     ⑬ RENDER MESSAGES
+     ============================================================= */
+  function removeWelcomeScreen() {
+    const ws = document.getElementById('welcome-screen');
+    if (ws) ws.remove();
+  }
+
+  function appendUserMessage(text) {
+    removeWelcomeScreen();
+    const container = document.getElementById('chat-messages');
+    const row = document.createElement('div');
+    row.className = 'message-row user';
+    row.innerHTML = `
+      <div class="avatar avatar-user">U</div>
+      <div class="message-wrap">
+        <div class="bubble bubble-user">${escapeHtml(text)}</div>
+        <div class="timestamp">${getTime()}</div>
+      </div>`;
+    container.appendChild(row);
+    scrollBottom();
+  }
+
+  function appendAIMessage(text, agentLabel) {
+    const container = document.getElementById('chat-messages');
+
+    // Remove typing indicator if present
+    const typing = document.getElementById('typing-row');
+    if (typing) typing.remove();
+
+    const row = document.createElement('div');
+    row.className = 'message-row ai';
+    row.innerHTML = `
+      <div class="avatar avatar-ai">🧠</div>
+      <div class="message-wrap">
+        ${agentLabel ? `<div class="agent-label">Active Agent: ${escapeHtml(agentLabel)}</div>` : ''}
+        <div class="bubble bubble-ai">${formatAIText(text)}</div>
+        <div class="timestamp">${getTime()}</div>
+      </div>`;
+    container.appendChild(row);
+    scrollBottom();
+  }
+
+  function showTyping() {
+    removeTyping();
+    const container = document.getElementById('chat-messages');
+    const row = document.createElement('div');
+    row.className = 'message-row ai';
+    row.id = 'typing-row';
+    row.innerHTML = `
+      <div class="avatar avatar-ai">🧠</div>
+      <div class="message-wrap">
+        <div class="bubble bubble-ai">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>`;
+    container.appendChild(row);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-row');
+    if (t) t.remove();
+  }
+
+  /* =============================================================
+     ⑭ SEND MESSAGE (main function)
+     ============================================================= */
+  async function sendMessage(overrideText) {
+    if (isTyping) return;
+
+    const input = document.getElementById('chat-input');
+    const text  = (overrideText !== undefined ? overrideText : input.value).trim();
+    if (!text) return;
+
+    // Clear input
+    if (overrideText === undefined) {
+      input.value = '';
+      autoResize(input);
+    }
+
+    // Detect agent
+    const detected = detectAgent(text);
+    const agentKey   = detected ? detected.key   : null;
+    const agentLabel = detected ? detected.agent.label : null;
+    setActiveAgent(agentKey);
+
+    // Render user message
+    appendUserMessage(text);
+
+    // Crisis check → show warning card before AI response
+    if (isCrisis(text)) {
+      const container = document.getElementById('chat-messages');
+      container.appendChild(buildCrisisCard());
+      scrollBottom();
+    }
+
+    // Add to chat history
+    chatHistory.push({ role: 'user', content: text });
+
+    // Show typing animation
+    isTyping = true;
+    document.getElementById('send-btn').disabled = true;
+    showTyping();
+
+    try {
+      const aiReply = await callGroq(chatHistory);
+      chatHistory.push({ role: 'assistant', content: aiReply });
+      appendAIMessage(aiReply, agentLabel);
+      saveChatHistory();
+    } catch (err) {
+      removeTyping();
+      appendAIMessage('⚠️ Sorry, I could not connect to the AI service. Please check your API key and internet connection.\n\nError: ' + err.message, agentLabel);
+    } finally {
+      isTyping = false;
+      document.getElementById('send-btn').disabled = false;
+    }
+  }
+
+  /* =============================================================
+     ⑮ GROQ API CALL
+     ============================================================= */
+  async function callGroq(history) {
+    // Build system message with profile context
+    const systemContent = SYSTEM_PROMPT + buildProfileContext();
+
+    const messages = [
+      { role: 'system', content: systemContent },
+      ...history
+    ];
+
+    const response = await fetch(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + GROQ_API_KEY
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: messages,
+        max_tokens: 800,
+        temperature: 0.75,
+        stream: false
+      })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content || 'No response received.';
+  }
+
+  /* =============================================================
+     ⑯ LOCAL STORAGE – CHAT
+     ============================================================= */
+  function saveChatHistory() {
+    // Keep last 50 messages to avoid quota issues
+    const trimmed = chatHistory.slice(-50);
+    localStorage.setItem('mg-chat', JSON.stringify(trimmed));
+  }
+
+  function loadChatHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mg-chat'));
+      if (!saved || !saved.length) return;
+      chatHistory = saved;
+      removeWelcomeScreen();
+      // Re-render messages
+      chatHistory.forEach((msg, i) => {
+        if (msg.role === 'user') {
+          appendUserMessage(msg.content);
+        } else if (msg.role === 'assistant') {
+          appendAIMessage(msg.content, null);
+        }
+      });
+    } catch { /* ignore */ }
+  }
+
+  /* =============================================================
+     ⑰ UTILITIES
+     ============================================================= */
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Light markdown-style formatting for AI responses
+  function formatAIText(text) {
+    return escapeHtml(text)
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g,     '<em>$1</em>')
+      .replace(/\n/g,            '<br/>');
+  }
+
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function scrollBottom() {
+    const container = document.getElementById('chat-messages');
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // Auto-resize textarea as user types
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  // Send on Enter (Shift+Enter = newline)
+  function handleKey(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  }
+
+  // Close profile modal when clicking overlay
+  document.getElementById('profile-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeProfile();
+  });
+
+  /* =============================================================
+     ⑱ INIT – runs on page load
+     ============================================================= */
+  (function init() {
+    // Restore theme
+    const savedTheme = localStorage.getItem('mg-theme') || 'light';
+    applyTheme(savedTheme);
+
+    // Restore mood history display
+    renderMoodHistory();
+
+    // Restore journal text (latest entry in textarea)
+    const journalEntries = getJournalEntries();
+    if (journalEntries.length) {
+      document.getElementById('journal-text').value = journalEntries[journalEntries.length - 1].text;
+    }
+
+    // Restore chat history
+    loadChatHistory();
+  })();
+</script>
+
+</body>
+</html>
